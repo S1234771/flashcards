@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточки: английские слова</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="Карточки для повторения английских слов по информатике. Показывается русское слово, по нажатию карточка переворачивается и показывает английский перевод. Можно выбрать часть словаря, перемешать, отмечать выученные слова. Похоже на Anki или Quizlet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e6edf2;--front:#ffffff;--front-ink:#16212c;--back:#1f3a5f;--back-ink:#ffffff;--muted:#5a6b7b;--accent:#1f3a5f;--ok:#2f8f5b;--line:#c5d1db;--hl:#f2c14e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11171d;--front:#1c2631;--front-ink:#e8eef4;--back:#f2c14e;--back-ink:#1a1a14;--muted:#8fa1b2;--accent:#f2c14e;--ok:#5fcf93;--line:#2b3947;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11171d;--front:#1c2631;--front-ink:#e8eef4;--back:#f2c14e;--back-ink:#1a1a14;--muted:#8fa1b2;--accent:#f2c14e;--ok:#5fcf93;--line:#2b3947;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--front-ink);font:16px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:20px;margin:0 0 14px;font-weight:650}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;color:var(--front-ink);background:var(--front);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--back-ink);border-color:var(--accent)}
+.prog{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin:6px 2px}
+.track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.fill{height:100%;background:var(--ok);width:0;transition:width .25s}
+.scene{perspective:1200px}
+.card{position:relative;height:min(52vh,340px);min-height:240px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s;border-radius:18px;outline-offset:3px}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line)}
+.front{background:var(--front);color:var(--front-ink)}
+.back{background:var(--back);color:var(--back-ink);transform:rotateY(180deg);border-color:transparent}
+.word{font-size:clamp(24px,6vw,36px);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.hint{position:absolute;bottom:14px;font-size:13px;opacity:.6}
+.nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px}
+.nav button{min-height:52px;font-size:17px}
+.nav .flipbtn{grid-column:1/-1;background:var(--accent);color:var(--back-ink);border-color:var(--accent);font-weight:600}
+.card{touch-action:pan-y}
+button{-webkit-tap-highlight-color:transparent}
+.nav .know{background:var(--ok);color:#fff;border-color:var(--ok)}
+.nav .again{border-color:var(--accent)}
+.done{text-align:center;padding:48px 16px;background:var(--front);border:1px solid var(--line);border-radius:18px}
+.done h2{margin:0 0 8px}
+.keys{color:var(--muted);font-size:13px;text-align:center;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.card,.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Английские слова</h1>
+<div class="bar" id="decks" role="group" aria-label="Набор слов"></div>
+<div class="bar">
+<button id="shuf">Перемешать</button>
+<button id="onlyHard" aria-pressed="false">Только сложные</button>
+<button id="rev" aria-pressed="false">Сначала английский</button>
+<button id="reset">Сбросить прогресс</button>
+</div>
+<div class="prog"><span id="pos"></span><span id="known"></span></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<div id="stage"></div>
+<div class="keys" id="keys">Свайп влево/вправо — листать · пробел и ← → на компьютере</div>
+</main>
+<script>
+const DATA = {"p1": [["ядро, основная часть", "core part"], ["в пакете с", "bundled with"], ["разрушать", "disrupt"], ["розыгрыш", "practical joke"], ["программа-диспетчер", "supervisory program"], ["загрузчик ОС", "boot loader"], ["оболочка", "shell"], ["драйвер устройства", "device driver"], ["аварийный спасательный диск", "disk rescue"], ["архиватор", "compression utility"], ["очень важный, существенный", "essential / vital"], ["выполнять определённые задания", "to carry out (perform) a specific task"], ["предоставлять услуги", "to provide services"], ["соответствующий тип устройства", "corresponding device / particular type of device"], ["нежелательный", "undesirable / unwanted"], ["вредоносное программное обеспечение", "malicious software (malware)"], ["преступления, связанные с компьютерами", "computer-related crimes"], ["вредить", "to harm"], ["прикреплять к", "to attach to"], ["управлять ресурсами", "to manage resources"], ["зависеть от", "to depend on"], ["подразделить на группы", "to be divided into groups"], ["наиболее распространённый", "common / most common"], ["спектр / диапазон задач", "range of tasks"], ["по крайней мере, как минимум", "at least"], ["выполнять работу", "to do (some) work"], ["тесно связанный с", "closely associated with"], ["пользователи с ограниченными возможностями", "disabled users / users with disabilities"], ["место на диске", "space on disk / disk space"], ["расширение", "(system) extension"], ["панель управления", "control panel"], ["по умолчанию", "by default"], ["внешний вид экрана", "appearance of the screen"], ["беспроводные соединения", "wireless connections"], ["цифровая камера", "digital camera"], ["различные форматы", "various formats"], ["постоянный", "permanent"], ["чтобы избежать этого", "to avoid this"], ["настройка", "customizing"], ["предоставлять варианты", "to provide options"], ["фон", "background"], ["производительность", "performance"], ["многозадачность", "multitasking"], ["исходный код", "source code"], ["распространять", "distribute"], ["(электро)приборы", "appliances"], ["встроенная программа, встроенное ПО", "firmware"], ["аппаратное обеспечение", "hardware"], ["системное программное обеспечение", "system software"], ["быть осведомлённым о / знать", "to be aware of"], ["невидимый", "invisible"], ["оставаться в памяти", "to remain in memory"], ["резидентная программа", "resident program"], ["выполнять", "to execute / to run"], ["визуальный", "visual"], ["устанавливать", "to install"], ["перезагружать компьютер", "to restart (reboot) the computer"], ["разделять диск на части (логические устройства)", "to partition a disk (into logical drives)"], ["загрузочный диск", "boot disk"], ["взаимодействовать", "interact"], ["запоминать", "memorize"], ["отвечать / реагировать / откликаться на", "respond to"], ["подсказка", "prompt"], ["улучшить взаимодействие", "facilitate interaction"], ["акцент, особое внимание", "emphasis"], ["вложенные папки", "nested folders"], ["целостность, постоянство, единообразие", "consistency"], ["аналогичный", "similar"], ["рабочий стол", "desktop"], ["окно", "window"], ["значок, иконка", "icon"], ["папка", "folder"], ["строка меню", "menu bar"], ["выпадающее меню", "drop-down (pull-down) menu"], ["полоса прокрутки", "scroll bar"], ["меню", "menu"], ["кнопка «Свернуть»", "Minimise button"], ["кнопка «Развернуть»", "Maximise button"], ["строка заголовка", "title bar"], ["имя файла", "filename"], ["левая панель", "left-hand pane"], ["вкладка", "tab"], ["флажок (чекбокс)", "check box"], ["переключатель (радиокнопка)", "radio button"]], "p2": [["набор команд", "set of instructions"], ["решение задачи", "solution of a problem"], ["к сожалению", "unfortunately"], ["обычный язык", "ordinary language"], ["естественный язык", "natural language"], ["средство / средства коммуникации", "means of communication"], ["быть аналогичным", "be similar to"], ["ассоциироваться с", "be associated with"], ["быть ограниченным", "be restricted to"], ["быть эквивалентным", "be equivalent to"], ["преодолеть проблему", "overcome a problem"], ["в отличие от", "rather than"], ["исходная программа", "source program"], ["компилятор", "compiler"], ["линкер / редактор связей", "linker / link editor"], ["исключение", "exception"], ["обратная связь", "feedback"], ["заплатки", "patches"], ["содержательная, значимая задача", "meaningful task"], ["случайный", "random"], ["доказательство (в задании на соединение: «исправлять»)", "proof"], ["быть в отчаянии", "be desperate"], ["опасаться, быть осторожным", "be wary"], ["сокращать", "abbreviate"], ["сложность", "complexity"], ["жаловаться", "complain"], ["устранять проблемы", "fix problems"], ["распространять", "distribute"], ["ошибки (баги)", "bugs"], ["инструкции, команды", "instructions"], ["цель, назначение", "purpose"], ["выпуск, релиз (готовая версия)", "release"], ["выпускать", "to release"], ["этапы, стадии", "stages"], ["обновление, модернизация", "upgrade"], ["удобство использования", "user-friendliness"], ["альфа-версия", "alpha version"], ["бета-версия", "beta version"], ["релиз-кандидат", "release candidate (RC)"], ["пробная версия", "trial version"], ["файл справки", "help file"], ["доказательство концепции", "proof of concept"], ["открытый исходный код", "open source"], ["условно-бесплатное ПО (shareware)", "shareware"], ["бесплатное ПО (freeware)", "freeware"], ["проприетарная версия", "proprietary version"], ["блок-схема алгоритма", "algorithm flowchart"], ["возникать / появляться в программе", "to occur / to appear in a program"], ["пошаговый", "step-by-step"], ["обычный естественный язык", "ordinary natural language"], ["метод определения", "method of determination"], ["двоичный", "binary"], ["преобразовывать в", "to convert into"], ["ограничивать", "to restrict"], ["низко- и высокоуровневые языки", "low-level and high-level languages"], ["преодолевать", "to overcome"], ["при компиляции", "during compilation"], ["исходный файл", "source file"], ["объектный файл", "object file"], ["выполняемый файл", "executable file"], ["последовательность команд", "sequence of instructions"], ["находить / определять ошибки", "to find / detect errors"], ["константа", "constant"], ["переменная", "variable"], ["значение переменной", "value of a variable"], ["электронная таблица", "spreadsheet"], ["настольная издательская система", "desktop publishing program"], ["лента", "ribbon"], ["вкладка", "tab"], ["галерея", "gallery"], ["инструмент", "tool"], ["указывать на элемент", "point to an item"], ["броский, легко запоминающийся", "catchy"], ["редактировать", "edit"], ["улучшать, повышать", "enhance"], ["реляционная база данных", "relational database"], ["совместное рабочее пространство", "shared workspace"], ["кнопка вызова диалогового окна", "dialog box launcher"], ["диалоговое окно", "dialog box"], ["контекстная вкладка", "contextual tab"], ["выделенный объект", "selected object"], ["выполнять команду", "execute a command"], ["аккуратный, законченный вид", "put-together look"], ["обрезать", "crop"], ["превращать, преобразовывать", "to transmute"], ["фигура", "shape"], ["броское, эффектное размещение", "catchy placement"], ["рекламная аннотация, краткий рекламный текст", "blurb"], ["текстовый процессор", "word processor / word processing program"], ["пошаговая процедура", "step-by-step procedure"], ["улучшение", "enhancement"], ["рекламное объявление", "advertisement (ad, advert)"], ["трёхмерный", "three-dimensional (3-D)"], ["без особых усилий", "effortlessly / without much effort"], ["шаблон", "template"], ["отслеживать изменения", "to track changes"], ["правописание / орфография", "spelling"], ["счётчик слов", "word count"], ["заголовок", "heading"], ["сноска", "footnote"], ["слияние", "merge"], ["курсив", "italic"], ["бледный", "pale / faint"], ["водяной знак", "watermark"], ["разрыв страницы", "page break"], ["буфер обмена", "clipboard"], ["проверка орфографии", "spell check"], ["экземпляр", "copy (instance)"], ["изменить документ", "to modify a document"], ["стиль заголовка", "heading style"], ["применить", "to apply"], ["когда требуется", "when required"], ["поле (страницы)", "margin"], ["отступ", "indent"], ["маркер", "bullet"], ["интервал", "spacing"], ["подчёркивание, подчёркивать", "underline"], ["полужирный", "bold"], ["шрифт", "font"], ["столбец, колонка", "column"], ["формат, форматирование", "format"], ["центр, по центру", "centre"], ["проверить / подтвердить", "verify"], ["неправильная формула", "incorrect formula"], ["знак равенства", "equal sign"], ["рассчитать значения", "calculate values"], ["создатель диаграмм", "chart creator"], ["выявить ошибки", "reveal mistakes"], ["вставить ячейки", "insert cells"], ["убедить читателей", "convince readers"], ["описать диаграммы", "describe charts"], ["сбросить / переустановить формат", "reset formatting"], ["управление запасами", "stock management"], ["подбор персонала", "recruitment"], ["прибыль", "profit"], ["налог", "tax"], ["кредит, заём", "loan"], ["акции", "shares"], ["объём", "volume"], ["опрос об удовлетворённости", "satisfaction survey"], ["конкурент", "competitor"], ["количество", "quantity"], ["руководство", "manual"], ["хранить данные", "to store data"], ["ключевые поля", "key fields"], ["извлекать данные", "to retrieve data / to extract information"], ["сортировать таблицу по полю", "to sort a table by field"], ["отчёт", "report"], ["форма", "form"], ["таблица", "table"], ["одна запись", "one record"], ["создать отчёт из нескольких записей из разных таблиц", "to create a report from several records from different tables"], ["ввести данные в форму", "to enter data into a form"], ["по этой причине / следовательно", "therefore / for this reason / consequently"], ["длительность работы (стаж)", "length of employment"], ["большое количество информации", "large amount of information"], ["обновить файлы", "to update files"], ["отслеживать тенденции на рынке", "to keep track of market trends"], ["ключевое поле", "key field"], ["определённое условие", "certain condition / criteria"], ["функция запроса", "query function"], ["в соответствии с условием", "in accordance with a condition"], ["искать по имени", "to search on (by) the name field"], ["сетевые объекты / средства", "network facilities"], ["преимущества программы", "advantages of a program"], ["удобный", "convenient / user-friendly"], ["подходящий для печати", "suitable for printing"], ["объединить данные", "to combine (merge) data"], ["пользовательский формат", "custom format"], ["загрузить систему", "to load (boot) the system"], ["приложение", "application"], ["папка", "folder"], ["корзина", "recycle bin"], ["удалить документ", "to delete a document"], ["образовательные программы", "educational programs"], ["очистить корзину", "to empty the recycle bin"], ["ярлык", "shortcut"], ["спящий режим", "sleep mode"], ["коммерческое ПО", "commercial software"], ["для домашнего использования", "for home use"], ["пиратское ПО", "pirated software"], ["лицензированное ПО", "licensed software"], ["очевидный", "obvious"], ["интуитивный", "intuitive"], ["незаконно", "illegally"]]};
+const SETS = {p1:{name:"Часть 1",d:DATA.p1}, p2:{name:"Часть 2",d:DATA.p2}, all:{name:"Всё вместе",d:DATA.p1.concat(DATA.p2)}};
+let setKey="all", order=[], i=0, flipped=false, onlyHard=false, reversed=false, known={};
+const $=id=>document.getElementById(id);
+function load(){try{known=JSON.parse(localStorage.getItem("fc_known")||"{}")}catch(e){known={}}}
+function save(){try{localStorage.setItem("fc_known",JSON.stringify(known))}catch(e){}}
+const key=c=>c[0]+"|"+c[1];
+function build(shuffle){
+  let cards=SETS[setKey].d.slice();
+  if(onlyHard) cards=cards.filter(c=>!known[key(c)]);
+  if(shuffle){for(let k=cards.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[cards[k],cards[j]]=[cards[j],cards[k]]}}
+  order=cards;i=0;flipped=false;render();
+}
+function render(){
+  const all=SETS[setKey].d, kn=all.filter(c=>known[key(c)]).length;
+  $("known").textContent="Выучено: "+kn+" из "+all.length;
+  $("fill").style.width=(all.length?kn/all.length*100:0)+"%";
+  const st=$("stage");
+  if(!order.length){$("pos").textContent="";st.innerHTML='<div class="done"><h2>Карточек нет</h2><p>Все слова в этом наборе отмечены как выученные.</p></div>';return}
+  if(i>=order.length){$("pos").textContent="";st.innerHTML='<div class="done"><h2>Круг пройден</h2><p>Можно перемешать и пройти ещё раз.</p></div>';return}
+  const c=order[i], q=reversed?c[1]:c[0], a=reversed?c[0]:c[1];
+  $("pos").textContent="Карточка "+(i+1)+" из "+order.length;
+  st.innerHTML='<div class="scene"><div class="card'+(flipped?' flip':'')+'" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">'+
+   '<div class="face front"><div class="word"></div><div class="hint">нажми, чтобы перевернуть</div></div>'+
+   '<div class="face back"><div class="word"></div></div></div></div>'+
+   '<div class="nav"><button id="flipbtn" class="flipbtn">Перевернуть</button><button id="prev">Назад</button><button id="again" class="again">Повторить</button><button id="know" class="know">Знаю</button></div>';
+  const w=st.querySelectorAll(".word");w[0].textContent=q;w[1].textContent=a;
+  $("card").onclick=flip;
+  $("flipbtn").onclick=flip;
+  $("prev").onclick=()=>go(-1);
+  $("again").onclick=()=>{delete known[key(c)];save();go(1)};
+  $("know").onclick=()=>{known[key(c)]=1;save();go(1)};
+}
+function flip(){flipped=!flipped;const c=$("card");if(c)c.classList.toggle("flip",flipped)}
+function go(d){
+  const n=i+d; if(n<0)return;
+  flipped=false;i=n;render();
+}
+function decks(){
+  const el=$("decks");el.innerHTML="";
+  Object.keys(SETS).forEach(k=>{const b=document.createElement("button");b.textContent=SETS[k].name+" ("+SETS[k].d.length+")";b.setAttribute("aria-pressed",k===setKey);b.onclick=()=>{setKey=k;decks();build(false)};el.appendChild(b)});
+}
+$("shuf").onclick=()=>build(true);
+$("onlyHard").onclick=e=>{onlyHard=!onlyHard;e.target.setAttribute("aria-pressed",onlyHard);build(false)};
+$("rev").onclick=e=>{reversed=!reversed;e.target.setAttribute("aria-pressed",reversed);e.target.textContent=reversed?"Сначала русский":"Сначала английский";flipped=false;render()};
+$("reset").onclick=()=>{if($("reset").dataset.s){known={};save();delete $("reset").dataset.s;$("reset").textContent="Сбросить прогресс";build(false)}else{$("reset").dataset.s=1;$("reset").textContent="Точно сбросить?";setTimeout(()=>{delete $("reset").dataset.s;$("reset").textContent="Сбросить прогресс"},3000)}};
+document.addEventListener("keydown",e=>{
+  if(e.key===" "&&document.activeElement.tagName!=="BUTTON"){e.preventDefault();flip()}
+  else if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);
+});
+let sx=null,sy=null;
+const stg=$("stage");
+stg.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+stg.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ if(dx<0&&i<order.length)go(1); else if(dx>0)go(-1);} });
+load();decks();build(true);
+</script>
+</body>
+</html>
